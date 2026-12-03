@@ -1,0 +1,50 @@
+{
+  "manifestVersion": 2,
+  "id": "nightwave-theme",
+  "name": "Nightwave",
+  "version": "0.2.0",
+  "description": "赛博朋克深色主题：品红与紫色主导，覆盖应用、Chat、编辑器与终端。",
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.251"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "themes": [
+      {
+        "id": "nightwave",
+        "title": "Nightwave V2",
+        "path": "themes/nightwave.json"
+      },
+      {
+        "id": "nightwave-v1",
+        "title": "Nightwave V1",
+        "path": "themes/nightwave-v1.json"
+      }
+    ],
+    "terminalThemes": [
+      {
+        "id": "nightwave",
+        "title": "Nightwave V2",
+        "path": "terminal/nightwave.json"
+      },
+      {
+        "id": "nightwave-v1",
+        "title": "Nightwave V1",
+        "path": "terminal/nightwave-v1.json"
+      }
+    ],
+    "hooks": [
+      {
+        "event": "workspace.create.after"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "appearance:write"
+    }
+  ]
+}
