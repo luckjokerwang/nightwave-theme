@@ -19,8 +19,9 @@ Orca 的文件树与代码编辑器永远是不透明的，动态背景只在 **
   - `Nightwave V3 Matrix`（霓虹代码雨动态版）：多层赛博霓虹字符雨无声循环 H.264 视频（`images/nightwave-matrix.mp4`）。
   - `Nightwave V3 Daylight`（浅色配对主题）：高对比度淡紫瓷白浅色版 + 浅色终端色板。
 - **赛博霓虹图标包**：`Nightwave Cyber Icons`（`icons/nightwave-icons.json`），65 个统一几何线性霓虹 SVG 图标。
-- **状态栏与 DMS 壁纸同步（默认关闭）**：底部状态栏提供 `NW · V3` 快捷入口，点击可一键开关 `~/.local/state/dms/dms-colors.json` 自动同步（默认关闭，不会覆写你手动选好的 V1/V2/V3/Atmos/Matrix 主题）。
-- **保留历史版本**：`Nightwave V2` 与 `Nightwave V1` 及其终端色板完整保留。
+- **全面升级 V1 / V2**：`Nightwave V2`（皇家品红紫）与 `Nightwave V1`（深海电青）及其终端色板已同步升级为 60+ 完整 Token、四层景深、半透明霓虹玻璃边框与 38 条精细语法高亮。
+- **底部状态栏一键切主题**：右下角状态栏新增 **`NW · 主题`** 快捷按钮（也可在命令面板运行 `Nightwave: Next Theme`），点击即可循环切换 Nightwave 全系列主题。
+- **DMS 壁纸同步（默认关闭）**：仅当本机存在 `~/.local/state/dms/dms-colors.json` 时显示 `NW · V3` 状态栏开关，默认不覆盖静态主题。
 
 ## 本地开发与校验
 

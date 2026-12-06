@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { OrcaWorkerApi } from "orca/worker";
 
 /** DMS writes the palette derived from the current wallpaper here. */
@@ -8,6 +9,26 @@ const DMS_COLORS = path.join(os.homedir(), ".local", "state", "dms", "dms-colors
 /** Coalesce the burst of writes DMS makes while it rewrites the file. */
 const DEBOUNCE_MS = 300;
 const SETTING_DMS_AUTO_SYNC = "dmsAutoSync";
+const SETTING_ACTIVE_THEME = "activeTheme";
+const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+interface ThemePreset {
+  id: string;
+  shortLabel: string;
+  title: string;
+  appPath: string;
+  terminalPath: string;
+}
+
+const THEME_PRESETS: ThemePreset[] = [
+  { id: "nightwave-v3-atmos", shortLabel: "NW · Atmos", title: "Nightwave V3 Atmos", appPath: "themes/nightwave-v3-atmos.json", terminalPath: "terminal/nightwave-v3.json" },
+  { id: "nightwave-v3-aurora", shortLabel: "NW · Aurora", title: "Nightwave V3 Aurora", appPath: "themes/nightwave-v3-aurora.json", terminalPath: "terminal/nightwave-v3.json" },
+  { id: "nightwave-v3-matrix", shortLabel: "NW · Matrix", title: "Nightwave V3 Matrix", appPath: "themes/nightwave-v3-matrix.json", terminalPath: "terminal/nightwave-v3.json" },
+  { id: "nightwave-v3", shortLabel: "NW · V3", title: "Nightwave V3", appPath: "themes/nightwave-v3.json", terminalPath: "terminal/nightwave-v3.json" },
+  { id: "nightwave", shortLabel: "NW · V2", title: "Nightwave V2", appPath: "themes/nightwave.json", terminalPath: "terminal/nightwave.json" },
+  { id: "nightwave-v1", shortLabel: "NW · V1", title: "Nightwave V1", appPath: "themes/nightwave-v1.json", terminalPath: "terminal/nightwave-v1.json" },
+  { id: "nightwave-v3-daylight", shortLabel: "NW · Daylight", title: "Nightwave V3 Daylight", appPath: "themes/nightwave-v3-daylight.json", terminalPath: "terminal/nightwave-v3-daylight.json" }
+];
 
 type DarkColors = Record<string, string>;
 type Dank16 = Record<string, { dark?: string }>;
@@ -88,6 +109,71 @@ async function updateStatusBar(orca: OrcaWorkerApi, dmsEnabled: boolean): Promis
 async function syncStatusBar(orca: OrcaWorkerApi): Promise<void> {
   const enabled = await isDmsAutoSyncEnabled(orca);
   await updateStatusBar(orca, enabled);
+}
+
+function getPresetById(id: unknown): ThemePreset {
+  return THEME_PRESETS.find((p) => p.id === id) ?? THEME_PRESETS[0];
+}
+
+async function getActiveThemeId(orca: OrcaWorkerApi): Promise<string> {
+  try {
+    const res = await orca.host.call("settings.get", {});
+    const settings = (res as { settings?: Record<string, unknown> } | undefined)?.settings;
+    const val = settings?.[SETTING_ACTIVE_THEME];
+    return typeof val === "string" ? val : THEME_PRESETS[0].id;
+  } catch {
+    return THEME_PRESETS[0].id;
+  }
+}
+
+async function updateThemeSwitcherBar(orca: OrcaWorkerApi, preset: ThemePreset): Promise<void> {
+  try {
+    await orca.host.call("statusBar.update", {
+      id: "nightwave-theme-switcher",
+      text: preset.shortLabel,
+      tone: "accent",
+      tooltip: `当前：${preset.title}（点击切换下一套 Nightwave 主题）`,
+      visible: true
+    });
+  } catch {
+    // Ignore on older hosts or if status bar item is unavailable.
+  }
+}
+
+async function applyAppearancePayload(orca: OrcaWorkerApi, appJson: string, terminalJson: string): Promise<{ ok: boolean; strippedBackground: boolean; message: string }> {
+  const tryApply = async (appStr: string): Promise<void> => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const { revision } = await orca.host.call("appearance.read", {});
+        await orca.host.call("appearance.apply", { expectedRevision: revision, app: appStr, terminal: terminalJson });
+        return;
+      } catch (error) {
+        if (attempt === 0 && hostErrorCode(error) === "conflict") {
+          continue;
+        }
+        throw error;
+      }
+    }
+  };
+
+  try {
+    await tryApply(appJson);
+    return { ok: true, strippedBackground: false, message: "applied" };
+  } catch (error) {
+    const parsed = JSON.parse(appJson) as Record<string, unknown>;
+    if ("background" in parsed) {
+      delete parsed.background;
+      try {
+        await tryApply(JSON.stringify(parsed));
+        return { ok: true, strippedBackground: true, message: "applied colors without background" };
+      } catch (retryErr) {
+        const msg = retryErr instanceof Error ? retryErr.message : String(retryErr);
+        return { ok: false, strippedBackground: true, message: msg };
+      }
+    }
+    const msg = error instanceof Error ? error.message : String(error);
+    return { ok: false, strippedBackground: false, message: msg };
+  }
 }
 
 function readDms(): { c: DarkColors; a: Dank16 } | { unavailable: string } {
@@ -357,6 +443,33 @@ export default function activate(orca: OrcaWorkerApi): void {
   disposables.push(orca.hooks.on("workspace.create.after", () => undefined));
 
   disposables.push(
+    orca.commands.register("cycle-theme", async () => {
+      const currentId = await getActiveThemeId(orca);
+      const currentIndex = THEME_PRESETS.findIndex((p) => p.id === currentId);
+      const next = THEME_PRESETS[(currentIndex + 1) % THEME_PRESETS.length];
+      const appJson = fs.readFileSync(path.join(PLUGIN_ROOT, next.appPath), "utf8");
+      const terminalJson = fs.readFileSync(path.join(PLUGIN_ROOT, next.terminalPath), "utf8");
+      const result = await applyAppearancePayload(orca, appJson, terminalJson);
+      if (!result.ok) {
+        orca.log(`Failed to switch theme to ${next.title}: ${result.message}`);
+        return `Failed to switch theme: ${result.message}`;
+      }
+      try {
+        await orca.host.call("settings.set", { key: SETTING_ACTIVE_THEME, value: next.id });
+      } catch {
+        // Ignore if settings:own was not granted.
+      }
+      await updateThemeSwitcherBar(orca, next);
+      if (result.strippedBackground) {
+        orca.log(`Switched to ${next.title} (colors applied; animated background is selected in Settings -> Appearance)`);
+      } else {
+        orca.log(`Switched to ${next.title}`);
+      }
+      return `Switched to ${next.title}`;
+    })
+  );
+
+  disposables.push(
     orca.commands.register("toggle-dms-sync", async () => {
       const enabled = await isDmsAutoSyncEnabled(orca);
       const next = !enabled;
@@ -379,6 +492,7 @@ export default function activate(orca: OrcaWorkerApi): void {
   );
 
   void syncStatusBar(orca);
+  void getActiveThemeId(orca).then((id) => updateThemeSwitcherBar(orca, getPresetById(id)));
   void applyDms(orca);
   // Polls the stat of the file, so it also fires when DMS creates it for the first time.
   fs.watchFile(DMS_COLORS, { interval: 2000 }, () => {
