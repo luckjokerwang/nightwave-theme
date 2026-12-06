@@ -1,18 +1,50 @@
 {
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
   "manifestVersion": 2,
   "id": "nightwave-theme",
   "name": "Nightwave",
-  "version": "0.2.0",
-  "description": "赛博朋克深色主题：品红与紫色主导，覆盖应用、Chat、编辑器与终端。",
+  "version": "0.3.0",
+  "description": "赛博朋克主题套件：V3 黑曜石紫霓虹玻璃、Atmos 极光赛博都市、Aurora 纯净极光流、Matrix 代码雨、Daylight 浅色、Cyber 图标包与可选 DMS 壁纸联动（完整保留 V1/V2）。",
+  "repository": "https://github.com/luckjokerwang/nightwave-theme",
   "license": "MIT",
+  "icon": "images/icon.png",
+  "cover": {
+    "path": "images/cover.png",
+    "alt": "Nightwave V3 Obsidian Neon Glass theme showcase for Orca"
+  },
   "engines": {
-    "orca": ">=1.4.251"
+    "orca": ">=1.4.254"
   },
   "execution": "trusted-worker",
   "pluginApi": 1,
   "main": "src/worker.ts",
   "contributes": {
     "themes": [
+      {
+        "id": "nightwave-v3",
+        "title": "Nightwave V3",
+        "path": "themes/nightwave-v3.json"
+      },
+      {
+        "id": "nightwave-v3-atmos",
+        "title": "Nightwave V3 Atmos",
+        "path": "themes/nightwave-v3-atmos.json"
+      },
+      {
+        "id": "nightwave-v3-aurora",
+        "title": "Nightwave V3 Aurora",
+        "path": "themes/nightwave-v3-aurora.json"
+      },
+      {
+        "id": "nightwave-v3-matrix",
+        "title": "Nightwave V3 Matrix",
+        "path": "themes/nightwave-v3-matrix.json"
+      },
+      {
+        "id": "nightwave-v3-daylight",
+        "title": "Nightwave V3 Daylight",
+        "path": "themes/nightwave-v3-daylight.json"
+      },
       {
         "id": "nightwave",
         "title": "Nightwave V2",
@@ -26,6 +58,16 @@
     ],
     "terminalThemes": [
       {
+        "id": "nightwave-v3",
+        "title": "Nightwave V3",
+        "path": "terminal/nightwave-v3.json"
+      },
+      {
+        "id": "nightwave-v3-daylight",
+        "title": "Nightwave V3 Daylight",
+        "path": "terminal/nightwave-v3-daylight.json"
+      },
+      {
         "id": "nightwave",
         "title": "Nightwave V2",
         "path": "terminal/nightwave.json"
@@ -34,6 +76,44 @@
         "id": "nightwave-v1",
         "title": "Nightwave V1",
         "path": "terminal/nightwave-v1.json"
+      }
+    ],
+    "iconThemes": [
+      {
+        "id": "nightwave-cyber-icons",
+        "title": "Nightwave Cyber Icons",
+        "path": "icons/nightwave-icons.json"
+      }
+    ],
+    "settings": [
+      {
+        "key": "dmsAutoSync",
+        "title": "自动同步 DMS 壁纸取色",
+        "description": "默认关闭以保留手动选择的 V3 / Atmos / Matrix / Daylight / V2 / V1 主题；开启后将监听 ~/.local/state/dms/dms-colors.json 并自动切换为动态配色。",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "commands": [
+      {
+        "id": "toggle-dms-sync",
+        "title": "Nightwave: Toggle DMS Wallpaper Sync",
+        "when": "global"
+      },
+      {
+        "id": "sync-dms-now",
+        "title": "Nightwave: Sync DMS Wallpaper Colors Now",
+        "when": "global"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "nightwave-status",
+        "text": "NW · V3",
+        "icon": "zap",
+        "tone": "accent",
+        "tooltip": "Nightwave V3 静态模式（点击开启 DMS 壁纸同步）",
+        "command": "toggle-dms-sync"
       }
     ],
     "hooks": [
@@ -45,6 +125,9 @@
   "capabilities": [
     {
       "kind": "appearance:write"
+    },
+    {
+      "kind": "settings:own"
     }
   ]
 }

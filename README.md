@@ -1,70 +1,31 @@
 # Nightwave
 
-Orca 的赛博朋克深色主题。品红与紫色主导，同一套配色覆盖应用界面、Chat、代码编辑器与终端。
+Orca 的赛博朋克主题套件。V3 采用「黑曜石紫霓虹玻璃（Obsidian Neon Glass）」设计语言，拉开深紫基底景深、电光青活动标签与可见霓虹玻璃边框，同时提供 **赛博都市动态背景（Atmos）** 与 **霓虹代码雨动态背景（Matrix）**，并完整保留 `Nightwave V2` 与 `Nightwave V1`。
 
-插件包含两部分：
+## ⚠️ 如何看到动态视频背景（必读）
 
-- 两套静态主题，任何环境都可用：`Nightwave V2`（品红/紫）与 `Nightwave V1`（最初的青蓝/靛紫配色）。它们也是没有任何外部取色数据时的回退。
-- `trusted-worker`（`src/worker.ts`），读取 DMS 从壁纸派生的配色并调用 `appearance.apply`，让 Orca 跟随当前壁纸自动换色。它发布的主题在选单里显示为 `Nightwave (dark)`。
+Orca 的文件树与代码编辑器永远是不透明的，动态背景只在 **终端（Terminal）** 与 **Agent Chat** 后方透出。请按以下步骤开启：
 
-## 安装
+1. **Settings → Appearance → Interface → Dark theme**：选择 **`Nightwave V3 Atmos`**、**`Nightwave V3 Aurora`** 或 **`Nightwave V3 Matrix`**。
+2. **Settings → Appearance → Interface / Terminal → Advanced**：将 **Background Opacity** 调低（推荐 **`0.35` ~ `0.65`**），并确保 **Reduce Visual Effects** 为 **Off**。
+3. 切换到 **Terminal** 或 **Agent Chat** 标签页（保持 Orca 窗口聚焦，视频即会平滑循环播放）。
 
-从 GitHub 安装（仓库需要已发布 tag）：
+## 包含内容
 
-```sh
-orca plugin install luckjokerwang/nightwave-theme --json
-```
+- **V3 主题家族**：
+  - `Nightwave V3`（静态深色版）：高辨识度深紫赛博基底、电青活动标签（`#5ef4ff`）、可见霓虹玻璃边框、38 条精细语法高亮与配套终端色板。
+  - `Nightwave V3 Atmos`（极光流 × 液态霓虹 × 赛博都市融合版）：极光丝带与液态霓虹流光上空、双层错落霓虹天际线与锐利透视激光网格（`images/nightwave-atmos.mp4`）。
+  - `Nightwave V3 Aurora`（纯霓虹极光流 × 液态霓虹流）：零建筑与网格干扰的慢速流光极光，文字清晰度极高（`images/nightwave-aurora.mp4`）。
+  - `Nightwave V3 Matrix`（霓虹代码雨动态版）：多层赛博霓虹字符雨无声循环 H.264 视频（`images/nightwave-matrix.mp4`）。
+  - `Nightwave V3 Daylight`（浅色配对主题）：高对比度淡紫瓷白浅色版 + 浅色终端色板。
+- **赛博霓虹图标包**：`Nightwave Cyber Icons`（`icons/nightwave-icons.json`），65 个统一几何线性霓虹 SVG 图标。
+- **状态栏与 DMS 壁纸同步（默认关闭）**：底部状态栏提供 `NW · V3` 快捷入口，点击可一键开关 `~/.local/state/dms/dms-colors.json` 自动同步（默认关闭，不会覆写你手动选好的 V1/V2/V3/Atmos/Matrix 主题）。
+- **保留历史版本**：`Nightwave V2` 与 `Nightwave V1` 及其终端色板完整保留。
 
-也可以在 Settings → Plugins → Add marketplace 添加
-`https://github.com/stablyai/orca-community-plugins.git` 后从插件市场安装。
-
-## 开发安装
-
-```sh
-orca plugin dev load . --json
-```
-
-第一次加载会返回 `approval_required` 与一个 fingerprint，因为插件会运行代码并请求 `appearance:write`：
-
-```sh
-orca plugin dev load /tmp/nightwave-orca-theme --approve <fingerprint> --json
-```
-
-保持源码目录存在。改动文件后：
-
-```sh
-orca plugin dev reload . --json
-```
-
-## 使用
-
-1. Settings → Plugins 确认 **Nightwave** 已启用。
-2. Settings → Appearance 把主题模式选为 **Dark**，然后在应用主题与终端主题里各选一套：`Nightwave V2`、`Nightwave V1`，或 worker 发布的 `Nightwave (dark)`。
-
-只要插件启用，worker 会把动态主题发布为 `plugin:local.nightwave-theme/runtime-dark` 并自动选中，因此不必手动切换：`~/.local/state/dms/dms-colors.json` 变化后约 2 秒内 Orca 的 app 与终端配色就会跟着变。
-
-`Nightwave (dark)` 就是当前生效的动态主题（名字由 Orca 固定生成，`(dark)` 指深色模式）。它已经选中时再点不会有变化，属正常；想手动看静态配色就选 `Nightwave V2` / `Nightwave V1`，下一次 DMS 取色变化后 worker 会切回动态主题。
-
-DMS 取色文件缺失或字段不全时，worker 只写一条 `DMS colors unavailable: ...` 日志，不做任何改动，静态 Nightwave 继续生效。
-
-## 文件
-
-- `themes/nightwave.json` — V2 应用、Chat、编辑器的颜色 token 与 TextMate 语法作用域。
-- `terminal/nightwave.json` — V2 终端前景、背景、光标与 ANSI 调色板。
-- `themes/nightwave-v1.json`、`terminal/nightwave-v1.json` — V1 经典青蓝配色，结构与 V2 相同。
-- `src/worker.ts` — 读取 DMS 取色、映射为 app/terminal 主题、调用 `appearance.read` / `appearance.apply`；用 `fs.watchFile` 监听文件变化。
-- `STYLE_SHOWCASE.md` — 全部 token、语法规则、终端 ANSI、DMS 映射与限制说明。
-
-## 校验
+## 本地开发与校验
 
 ```sh
 orca plugin validate . --json
 orca plugin inspect . --json
+orca plugin dev load .
 ```
-
-Orca 按插件安装来源决定发布者名称：仓库的 GitHub/GitLab owner，或本地目录的 `local`。参见
-https://github.com/stablyai/orca/blob/main/docs/reference/plugin-authoring.md。
-
-## 语言
-
-Orca 界面语言由 Settings → Appearance → Language 控制，与本插件无关；插件只提供配色。`orca-plugin.json` 中的名称、命令与 JSON key 保持英文，面向人的说明使用简体中文。
